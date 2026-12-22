@@ -22,7 +22,14 @@ Select all three minutes report files together. The app identifies the change an
 
 ## Stored data
 
-Retrieved or imported holidays, future meetings, and saved Teams reminder information are stored locally in `data/ccb-data.json` and loaded at startup. Automated retrieval and HTML imports update this file. Uploaded minutes reports are processed in memory and are not written to disk.
+When the following environment variables are configured, retrieved or imported holidays, future meetings, and saved Teams reminder information are stored in Upstash Redis under the `ccb-hub:data` key:
+
+```text
+UPSTASH_REDIS_REST_URL
+UPSTASH_REDIS_REST_TOKEN
+```
+
+Without those variables, the app uses `data/ccb-data.json` for local development. Never expose the Redis token to browser code or commit it to the repository. Uploaded minutes reports are processed in memory and are not written to disk.
 
 Keep the app localhost-only. The stored data includes Teams meeting access information, and holiday retrieval accepts an ACS Nucleus session cookie.
 
