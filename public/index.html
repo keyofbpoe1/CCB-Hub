@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CCB Hub</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>CCB Hub</h1>
+      <p>Change Control Board Operations & Communications</p>
+      <div class="tab-list" role="tablist" aria-label="CCB Hub sections">
+        <button
+          id="tab-holidays"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-holidays"
+        >
+          Holidays
+        </button>
+        <button
+          id="tab-freezes"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-freezes"
+          tabindex="-1"
+        >
+          Change Freezes
+        </button>
+        <button
+          id="tab-reminder"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-reminder"
+          tabindex="-1"
+        >
+          Meeting Reminder
+        </button>
+        <button
+          id="tab-minutes"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-minutes"
+          tabindex="-1"
+        >
+          Minutes Generator
+        </button>
+      </div>
+
+      <div
+        id="panel-holidays"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-holidays"
+      >
+        <section class="card">
+          <h2>ACS Nucleus Authentication</h2>
+          <label
+            >Cookie Header<input
+              id="acsCookie"
+              type="password"
+              autocomplete="off" /></label
+          ><label><input type="checkbox" id="showCookie" /> Show cookie</label>
+          <p class="hint">
+            For local development only. Do not reuse an exposed session.
+          </p>
+        </section>
+        <section class="card">
+          <h2>U.S. Holiday Observances</h2>
+          <label
+            >Year<input id="year" type="number" min="2000" max="2100" /></label
+          ><button id="loadBtn">Load Holidays</button
+          ><input
+            type="file"
+            id="holidaysHtmlFile"
+            accept=".html,.htm"
+            hidden
+          /><button id="importHolidaysBtn">Import Holiday HTML</button>
+          <p class="hint">
+            If ACS.org redirects automated requests, save the holiday page as
+            HTML Only in Edge and import it.
+          </p>
+          <p id="status" role="status"></p>
+          <div id="results" class="scroll"></div>
+        </section>
+      </div>
+
+      <div
+        id="panel-freezes"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-freezes"
+        hidden
+      >
+        <section class="card">
+          <h2>Future ACS Meetings & Change Freeze Notices</h2>
+          <button id="loadMeetingsBtn">Load Future Meetings</button
+          ><input
+            type="file"
+            id="meetingsHtmlFile"
+            accept=".html,.htm"
+            hidden
+          /><button id="importMeetingsBtn">Import ACS Meetings HTML</button>
+          <p class="hint">
+            If ACS.org redirects automated requests, save the page as HTML Only
+            in Edge and import it. Soft freeze begins Sunday three weeks before
+            the meeting week; hard freeze begins the following Sunday.
+          </p>
+          <label
+            >CR Closing Date (days before meeting, provisional)<input
+              type="number"
+              id="closeDays"
+              min="0"
+              value="15" /></label
+          ><button id="updateFreezeBtn">Update Freeze Notices</button>
+          <p id="meetingsStatus" role="status"></p>
+          <div id="meetingsResults" class="scroll"></div>
+        </section>
+      </div>
+
+      <div
+        id="panel-reminder"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-reminder"
+        hidden
+      >
+        <section class="card">
+          <h2>CCB Meeting Reminder</h2>
+          <label>Meeting Date<input type="date" id="reminderDate" /></label
+          ><label
+            >Meeting Time<input
+              type="time"
+              id="reminderTime"
+              value="10:00" /></label
+          ><label
+            >Microsoft Teams meeting information<textarea
+              id="reminderTeamsInfo"
+              rows="12"
+              placeholder="Paste the entire Microsoft Teams meeting invitation here"
+            ></textarea>
+          </label>
+          <button id="saveReminderTeamsInfoBtn">Save Teams Information</button
+          ><button id="generateReminderBtn">Generate Reminder</button
+          ><button id="copyReminderBtn">Copy Formatted Reminder</button
+          ><button id="copyReminderHtmlBtn">Copy Reminder HTML Source</button
+          ><button id="createOutlookEmailBtn">Create Outlook Email</button>
+          <p id="reminderStatus" role="status"></p>
+          <div id="reminderPreview" class="scroll"></div>
+        </section>
+      </div>
+
+      <div
+        id="panel-minutes"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-minutes"
+        hidden
+      >
+        <section class="card">
+          <h2>CCB Meeting Minutes Generator</h2>
+          <p class="hint">
+            Upload the change request workbook, incident workbook, and Teams
+            attendance CSV for the same meeting. Load or import the applicable
+            holiday observances before generating minutes.
+          </p>
+          <label
+            >Meeting report files<input
+              type="file"
+              id="minutesFiles"
+              accept=".xlsx,.xls,.csv,.tsv"
+              multiple /></label
+          ><label>Meeting Date<input type="date" id="meetingDate" /></label
+          ><label>Facilitator<input id="facilitator" value="Max Ross" /></label
+          ><label
+            >CCB Minutes Library URL (optional)<input
+              type="url"
+              id="minutesLibrary"
+              value="https://americanchemicalsociety.sharepoint.com/sites/ITSM/DCMins"
+              placeholder="https://..." /></label
+          ><button id="generateMinutesBtn">Generate Minutes PDF & Email</button>
+          <p id="minutesStatus" role="status"></p>
+          <button id="downloadMinutesBtn" disabled>Download Minutes PDF</button
+          ><button id="copyMinutesRichBtn" disabled>Copy Formatted Email</button
+          ><button id="copyMinutesHtmlBtn" disabled>
+            Copy Email HTML Source</button
+          ><button id="minutesMailtoBtn" disabled>
+            Create Outlook Minutes Email
+          </button>
+          <div id="minutesPreview" class="scroll"></div>
+        </section>
+      </div>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
