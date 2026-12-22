@@ -138,6 +138,26 @@ const fmt = (d) =>
     day: "numeric",
     year: "numeric",
   });
+function pdfValue(value, header) {
+  const text = String(value ?? "").trim();
+  if (!text || !/(date|time)/i.test(header)) return text;
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  const options = /\d{1,2}:\d{2}/.test(text)
+    ? {
+        month: "numeric",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }
+    : { month: "numeric", day: "numeric", year: "numeric" };
+  return parsed.toLocaleString("en-US", options);
+}
+function sortDateValue(value) {
+  const time = new Date(String(value ?? "")).getTime();
+  return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
+}
 function parseHolidayObservances(value) {
   if (!value) return [];
   let holidays;
@@ -208,24 +228,52 @@ function email(date, next, names, facilitator, library) {
   ];
   return `<div style="font-family:Arial,sans-serif;font-size:13px"><p>Greetings all,</p><p>Please find the minutes for this week's ${date.toLocaleDateString("en-US", { weekday: "long" })} CCB meeting attached.</p><table style="border-collapse:collapse;width:100%">${cells.map(([k, v]) => `<tr><td style="border:1px solid #333;padding:6px;width:130px">${escape(k)}</td><td style="border:1px solid #333;padding:6px">${v}</td></tr>`).join("")}</table><p>Thanks,</p></div>`;
 }
-function pdf(changes, incidents, date) {
+function pdf(changes, incidents, date, names, facilitator) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: [1224, 792], margin: 18 }),
+    const doc = new PDFDocument({
+        size: [1224, 792],
+        margin: 18,
+        bufferPages: true,
+      }),
       parts = [];
     doc.on("data", (c) => parts.push(c));
     doc.on("end", () => resolve(Buffer.concat(parts)));
     doc.on("error", reject);
     doc
       .font("Helvetica-Bold")
-      .fontSize(11)
+      .fontSize(14)
       .text(`Washington CCB Minutes - ${fmt(date)}`, 18, 12);
-    let y = 32;
+    let y = 34;
     const left = 18;
-    function grid(headers, rows, weights, font) {
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor("#526477")
+      .text(
+        `Facilitator: ${facilitator} | Attendees: ${names.length} | Change Requests: ${changes.length} | Incidents: ${incidents.length}`,
+        left,
+        y,
+      );
+    y += 18;
+    function sectionTitle(title) {
+      if (y + 18 > 750) {
+        doc.addPage();
+        y = 20;
+      }
+      doc
+        .rect(left, y, 1188, 16)
+        .fill("#1f4e78")
+        .fillColor("white")
+        .font("Helvetica-Bold")
+        .fontSize(9)
+        .text(title, left + 6, y + 3);
+      y += 21;
+    }
+    function grid(section, headers, rows, weights, font) {
       const widths = weights.map(
         (w) => (w * 1188) / weights.reduce((a, b) => a + b, 0),
       );
-      const draw = (values, head = false) => {
+      const draw = (values, head = false, rowIndex = 0) => {
         doc.font(head ? "Helvetica-Bold" : "Helvetica").fontSize(font);
         const height = Math.max(
           font + 5,
@@ -237,13 +285,19 @@ function pdf(changes, incidents, date) {
         if (y + height > 768) {
           doc.addPage();
           y = 20;
-          if (!head) draw(headers, true);
+          if (!head) {
+            sectionTitle(section);
+            draw(headers, true);
+          }
         }
         let x = left;
         values.forEach((v, i) => {
           doc
             .rect(x, y, widths[i], height)
-            .fillAndStroke(head ? "#4472c4" : "#f2f6fb", "#b8c5d2");
+            .fillAndStroke(
+              head ? "#4472c4" : rowIndex % 2 ? "#ffffff" : "#f2f6fb",
+              "#b8c5d2",
+            );
           doc
             .fillColor(head ? "white" : "#15263b")
             .text(String(v ?? ""), x + 2, y + 2, { width: widths[i] - 4 });
@@ -252,7 +306,13 @@ function pdf(changes, incidents, date) {
         y += height;
       };
       draw(headers, true);
-      for (const r of rows) draw(headers.map((h) => r[h] || ""));
+      rows.forEach((r, rowIndex) =>
+        draw(
+          headers.map((h) => pdfValue(r[h], h)),
+          false,
+          rowIndex,
+        ),
+      );
     }
     const order = ["PreApproved", "Normal", "Informational", "Expedited"];
     changes.sort(
@@ -265,7 +325,20 @@ function pdf(changes, incidents, date) {
           { numeric: true },
         ),
     );
+    incidents.sort(
+      (a, b) =>
+        String(a.Status).localeCompare(String(b.Status)) ||
+        sortDateValue(a["Start Date/Time"]) -
+          sortDateValue(b["Start Date/Time"]) ||
+        String(a["Incident ID"]).localeCompare(
+          String(b["Incident ID"]),
+          undefined,
+          { numeric: true },
+        ),
+    );
+    sectionTitle("Change Requests");
     grid(
+      "Change Requests",
       CR,
       changes,
       [52, 65, 62, 96, 230, 107, 91, 94, 94, 63, 92, 93, 45],
@@ -276,13 +349,28 @@ function pdf(changes, incidents, date) {
       doc.addPage();
       y = 20;
     }
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(9)
-      .fillColor("#15263b")
-      .text("Incidents", left, y);
-    y += 13;
-    grid(INC, incidents, [70, 130, 75, 105, 305, 120, 120, 85, 95, 75], 6);
+    sectionTitle("Incidents");
+    grid(
+      "Incidents",
+      INC,
+      incidents,
+      [70, 130, 75, 105, 305, 120, 120, 85, 95, 75],
+      6,
+    );
+    const pages = doc.bufferedPageRange();
+    for (let page = pages.start; page < pages.start + pages.count; page += 1) {
+      doc.switchToPage(page);
+      doc
+        .font("Helvetica")
+        .fontSize(7)
+        .fillColor("#667788")
+        .text(
+          `Washington CCB Minutes | Page ${page - pages.start + 1} of ${pages.count}`,
+          left,
+          775,
+          { width: 1188, align: "right" },
+        );
+    }
     doc.end();
   });
 }
@@ -309,7 +397,13 @@ router.post(
           String(req.body.facilitator || "Max Ross"),
           String(req.body.minutesLibrary || ""),
         ),
-        buffer = await pdf(changes, incidents, date);
+        buffer = await pdf(
+          changes,
+          incidents,
+          date,
+          names,
+          String(req.body.facilitator || "Max Ross"),
+        );
       res.json({
         filename: `CCBMins_${raw.replace(/-/g, "")}.pdf`,
         pdfBase64: buffer.toString("base64"),
