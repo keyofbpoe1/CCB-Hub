@@ -11,6 +11,10 @@ npm run dev
 
 Open `http://127.0.0.1:5050`.
 
+On Render, the app automatically listens on `0.0.0.0` and uses Render's
+`PORT` environment variable. For other hosting providers, set `HOST=0.0.0.0`
+and provide the platform's port through `PORT`.
+
 ## Features
 
 - U.S. holiday observances with authenticated retrieval and HTML import
@@ -31,7 +35,7 @@ UPSTASH_REDIS_REST_TOKEN
 
 Without those variables, the app uses `data/ccb-data.json` for local development. Never expose the Redis token to browser code or commit it to the repository. Uploaded minutes reports are processed in memory and are not written to disk.
 
-Keep the app localhost-only. The stored data includes Teams meeting access information, and holiday retrieval accepts an ACS Nucleus session cookie.
+Restrict access to trusted users when deploying the app. The stored data includes Teams meeting access information, and holiday retrieval accepts an ACS Nucleus session cookie.
 
 ## Minutes output
 

@@ -11,7 +11,7 @@ import meetingsRouter from "./meetingsRoutes.mjs";
 import minutesRouter from "./minutesRoutes.mjs";
 const app = express(),
   PORT = Number(process.env.PORT) || 5050,
-  HOST = "127.0.0.1";
+  HOST = process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1");
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
