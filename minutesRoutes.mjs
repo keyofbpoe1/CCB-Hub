@@ -61,10 +61,7 @@ function workbook(file) {
   };
 }
 export function classifyMinutesFiles(files) {
-  if (!Array.isArray(files) || files.length !== 3)
-    throw Error(
-      "Choose the change request workbook, incident workbook, and attendance file",
-    );
+  if (!Array.isArray(files)) throw Error("Invalid meeting report uploads");
   const extension = (file) =>
       file.originalname.slice(file.originalname.lastIndexOf(".")).toLowerCase(),
     attendanceFiles = files.filter((file) =>
@@ -73,10 +70,10 @@ export function classifyMinutesFiles(files) {
     excelFiles = files.filter((file) =>
       [".xlsx", ".xls"].includes(extension(file)),
     );
-  if (attendanceFiles.length !== 1 || excelFiles.length !== 2)
-    throw Error(
-      "Select two Excel workbooks and one CSV or TSV attendance file",
-    );
+  if (attendanceFiles.length > 1)
+    throw Error("Select no more than one CSV or TSV attendance file");
+  if (excelFiles.length + attendanceFiles.length !== files.length)
+    throw Error("Meeting reports must be Excel, CSV, or TSV files");
 
   // Identify reports by required columns because downloaded filenames are not stable.
   const books = excelFiles.map(workbook),
@@ -85,17 +82,17 @@ export function classifyMinutesFiles(files) {
     changesBook = books.find((book) => hasHeaders(book, CR)),
     incidentHeaders = ["Incident ID", "Summary", "Team", "Owner", "Status"],
     incidentsBook = books.find((book) => hasHeaders(book, incidentHeaders));
-  if (!changesBook)
+  if (excelFiles.length && !changesBook && !incidentsBook)
     throw Error(
-      "Could not identify the change request workbook by its columns",
+      "Could not identify an uploaded workbook by its columns",
     );
-  if (!incidentsBook)
-    throw Error("Could not identify the incident workbook by its columns");
+  if (books.length > 1 && (!changesBook || !incidentsBook))
+    throw Error("Select no more than one change and one incident workbook");
 
   return {
-    changes: changesBook.rows,
-    incidents: incidentsBook.rows,
-    attendanceFile: attendanceFiles[0],
+    changes: changesBook?.rows || [],
+    incidents: incidentsBook?.rows || [],
+    attendanceFile: attendanceFiles[0] || null,
   };
 }
 function attendees(file) {
@@ -386,8 +383,9 @@ router.post(
         date = new Date(`${raw}T12:00:00`);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(date.getTime()))
         throw Error("Invalid meeting date");
-      const names = attendees(attendanceFile);
-      if (!names.length) throw Error("No Joined attendees found");
+      const names = attendanceFile ? attendees(attendanceFile) : [];
+      if (attendanceFile && !names.length)
+        throw Error("No Joined attendees found in the attendance file");
       const holidays = parseHolidayObservances(req.body.holidays),
         next = getNextMeeting(date, holidays);
       const html = email(

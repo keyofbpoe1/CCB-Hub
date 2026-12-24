@@ -16,9 +16,9 @@ Open `http://127.0.0.1:5050`.
 - U.S. holiday observances with authenticated retrieval and HTML import
 - Future ACS meetings and calculated change-freeze notices
 - CCB meeting reminder generation from pasted Microsoft Teams information
-- Minutes PDF and email generation from two Excel reports and a Teams attendance CSV or TSV
+- Minutes PDF and email generation with optional Excel reports and Teams attendance CSV or TSV
 
-Select all three minutes report files together. The app identifies the change and incident workbooks by their columns.
+Select any combination of the three minutes report files, or generate minutes without uploads. File names do not matter; the app identifies change and incident workbooks by their columns.
 
 ## Stored data
 

@@ -411,11 +411,6 @@ function pdfBlob(base64) {
 $("generateMinutesBtn").addEventListener("click", async () => {
   const fd = new FormData();
   const files = [...$("minutesFiles").files];
-  if (files.length !== 3) {
-    $("minutesStatus").textContent =
-      "Choose the change request workbook, incident workbook, and attendance file.";
-    return;
-  }
   files.forEach((file) => fd.append("files", file));
   for (const key of ["meetingDate", "facilitator", "minutesLibrary"])
     fd.append(key, $(key).value);
@@ -490,7 +485,7 @@ function initializeDragAndDropUploads() {
     },
     {
       id: "minutesFiles",
-      label: "All Three Meeting Reports",
+      label: "Meeting Reports (Optional)",
       extensions: [".xlsx", ".xls", ".csv", ".tsv"],
       maxFiles: 3,
     },
